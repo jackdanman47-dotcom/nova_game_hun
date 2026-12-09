@@ -6,20 +6,6 @@
   },
   "items": [
     {
-      "id": "sth-raw-hub",
-      "title": "STH Cosmic App",
-      "category": "apps",
-      "badge": "Raw HTML Cloak",
-      "featured": true,
-      "mode": "raw_fetch",
-      "icon": "fa-meteor",
-      "accent": "from-purple-600 to-fuchsia-600",
-      "url": "https://raw.githubusercontent.com/Cra-Z-Gaming/VUS/refs/heads/main/Apps/STH.html",
-      "cloakTitle": "Home - Google Drive",
-      "cloakIcon": "https://ssl.gstatic.com/images/branding/product/1x/drive_2020q4_32dp.png",
-      "description": "Fetches raw HTML directly from GitHub and writes it cleanly into a cloaked about:blank window."
-    },
-    {
       "id": "offline-html-pack",
       "title": "2048 Raw HTML",
       "category": "games",
