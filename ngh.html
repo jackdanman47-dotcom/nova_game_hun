@@ -448,12 +448,114 @@
     /* =========================================================================
        1. CONFIGURATION: GITHUB / ABOUT:BLANK JSON RESOLUTION
        =========================================================================
-       Replace `DEFAULT_JSON_URL` below with your raw GitHub `games.json` URL
-       (e.g., 'https://raw.githubusercontent.com/USER/REPO/main/games.json')
-       so it always finds your JSON even when injected into `about:blank`!
+       Points to your raw GitHub `games.json` in `jackdanman47-dotcom/nova_game_hun`
+       so it works even when `ngh.html` is fetched into `about:blank`.
        ========================================================================= */
-    const DEFAULT_JSON_URL = 'https://raw.githubusercontent.com/YOUR_USER/YOUR_REPO/main/games.json';
+    const DEFAULT_JSON_URL = 'https://raw.githubusercontent.com/jackdanman47-dotcom/nova_game_hun/main/games.json';
+    const DEFAULT_JSON_CANDIDATES = [
+      'https://raw.githubusercontent.com/jackdanman47-dotcom/nova_game_hun/main/games.json',
+      'https://raw.githubusercontent.com/jackdanman47-dotcom/nova_game_hun/refs/heads/main/games.json',
+      './games.json',
+      'games.json'
+    ];
+    const DEFAULT_RAW_HTML_URL = 'https://raw.githubusercontent.com/jackdanman47-dotcom/nova_game_hun/main/ngh.html';
     const STORAGE_JSON_URL_KEY = 'nova_custom_games_json_url';
+    const STORAGE_JSON_CACHE_KEY = 'nova_games_json_cache';
+
+    const GITHUB_RAW_RE = /^https:\/\/raw\.githubusercontent\.com\/([^\/]+)\/([^\/]+)\/(?:refs\/heads\/)?([^\/]+)\/(.+)$/;
+
+    function getJsDelivrBackupUrl(url) {
+      const match = GITHUB_RAW_RE.exec(url);
+      if (!match) return null;
+      return `https://cdn.jsdelivr.net/gh/${match[1]}/${match[2]}@${match[3]}/${match[4]}`;
+    }
+
+    function appendCacheBust(url) {
+      const separator = url.includes('?') ? '&' : '?';
+      return `${url}${separator}v=${Date.now()}`;
+    }
+
+    async function fetchWithBackup(url, options = { cache: 'no-store' }) {
+      const bustedUrl = appendCacheBust(url);
+      const backupUrl = getJsDelivrBackupUrl(url);
+
+      try {
+        const res = await fetch(bustedUrl, options);
+        if (res.ok) return res;
+        if (backupUrl) {
+          return await fetch(appendCacheBust(backupUrl), options);
+        }
+        return res;
+      } catch (err) {
+        if (backupUrl) {
+          return await fetch(appendCacheBust(backupUrl), options);
+        }
+        throw err;
+      }
+    }
+
+    function normalizeCatalogPayload(raw) {
+      if (!raw || typeof raw !== 'object') return null;
+
+      let items = null;
+      if (Array.isArray(raw.items)) {
+        items = raw.items;
+      } else if (Array.isArray(raw)) {
+        items = raw;
+      } else if (raw.categories && typeof raw.categories === 'object') {
+        items = Object.entries(raw.categories).flatMap(([category, entries]) =>
+          Array.isArray(entries)
+            ? entries.map((entry, idx) => ({
+                id: entry.id || `${category}-${idx}`,
+                category: entry.category || category,
+                ...entry
+              }))
+            : []
+        );
+      } else {
+        const bucketKeys = ['games', 'apps', 'tools', 'hubs', 'links'];
+        const collected = [];
+        for (const key of bucketKeys) {
+          if (Array.isArray(raw[key])) {
+            raw[key].forEach((entry, idx) => {
+              collected.push({
+                id: entry.id || `${key}-${idx}`,
+                category: entry.category || key,
+                ...entry
+              });
+            });
+          }
+        }
+        if (collected.length > 0) items = collected;
+      }
+
+      if (!Array.isArray(items) || items.length === 0) return null;
+
+      const normalizedItems = items
+        .filter((item) => item && typeof item.url === 'string' && item.url.trim().length > 0)
+        .map((item, idx) => ({
+          id: String(item.id || `module-${idx}`),
+          title: item.title || item.name || `Module ${idx + 1}`,
+          category: (item.category || 'apps').toLowerCase(),
+          badge: item.badge || item.category || 'Module',
+          featured: Boolean(item.featured),
+          mode: item.mode,
+          icon: item.icon || 'fa-meteor',
+          accent: item.accent || 'from-purple-600 to-fuchsia-600',
+          url: item.url.trim(),
+          cloakTitle: item.cloakTitle || '',
+          cloakIcon: item.cloakIcon || '',
+          description: item.description || item.desc || ''
+        }));
+
+      if (normalizedItems.length === 0) return null;
+
+      return {
+        hubName: raw.hubName || raw.siteName || 'Nova Game Hub',
+        defaultCloak: raw.defaultCloak || CLOAK_PRESETS.drive,
+        items: normalizedItems
+      };
+    }
 
     /* =========================================================================
        2. CLOAK PRESETS & ABOUT:BLANK RAW HTML / IFRAME STEALTH LAUNCHER
@@ -608,8 +710,7 @@
 
       try {
         if (isRawMode) {
-          const separator = item.url.includes('?') ? '&' : '?';
-          const response = await fetch(`${item.url}${separator}v=${Date.now()}`, { cache: 'no-store' });
+          const response = await fetchWithBackup(item.url, { cache: 'no-store' });
           if (!response.ok) {
             throw new Error(`HTTP ${response.status} (${response.statusText})`);
           }
@@ -696,6 +797,12 @@
       return './games.json';
     }
 
+    function getJsonFetchCandidates() {
+      const savedOverride = (localStorage.getItem(STORAGE_JSON_URL_KEY) || '').trim();
+      if (savedOverride) return [savedOverride];
+      return DEFAULT_JSON_CANDIDATES;
+    }
+
     function syncTemplateLinks() {
       const targetUrl = getTargetJsonUrl();
       const templateBlobUrl = URL.createObjectURL(
@@ -736,7 +843,8 @@
 
     async function loadCatalogFromJson() {
       const badgeEl = document.getElementById('catalogSourceBadge');
-      const targetUrl = getTargetJsonUrl();
+      const candidates = getJsonFetchCandidates();
+      const targetUrl = candidates[0] || './games.json';
       const isAboutBlank = window.location.protocol === 'about:' || window.location.href === 'about:blank';
       const isFileProtocol = window.location.protocol === 'file:';
 
@@ -744,43 +852,72 @@
       badgeEl.textContent = 'FETCHING...';
       setStatus(`Fetching catalog from <code>${escapeHtml(targetUrl)}</code>...`, false);
 
-      try {
-        if (isAboutBlank && !/^https?:\/\//i.test(targetUrl)) {
-          throw new Error(
-            'Running inside about:blank with a relative path (./games.json). Set a full https://raw.githubusercontent.com/... URL.'
-          );
-        }
+      let lastError = null;
 
-        if (isFileProtocol && !/^https?:\/\//i.test(targetUrl)) {
-          throw new Error(
-            'Chrome blocks fetch() on local file:// pages for ./games.json. Serve the folder over HTTP or upload/paste your JSON.'
-          );
-        }
+      for (const candidateUrl of candidates) {
+        try {
+          if (isAboutBlank && !/^https?:\/\//i.test(candidateUrl)) {
+            throw new Error(
+              'Running inside about:blank with a relative path (./games.json). Set a full https://raw.githubusercontent.com/... URL.'
+            );
+          }
 
-        const separator = targetUrl.includes('?') ? '&' : '?';
-        const res = await fetch(`${targetUrl}${separator}v=${Date.now()}`, { cache: 'no-store' });
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status} while fetching ${targetUrl}`);
-        }
+          if (isFileProtocol && !/^https?:\/\//i.test(candidateUrl)) {
+            throw new Error(
+              'Chrome blocks fetch() on local file:// pages for ./games.json. Serve the folder over HTTP or upload/paste your JSON.'
+            );
+          }
 
-        const data = await res.json();
-        if (!data || !Array.isArray(data.items) || data.items.length === 0) {
-          throw new Error('games.json was found, but its "items" array is empty or invalid.');
-        }
+          const res = await fetchWithBackup(candidateUrl, { cache: 'no-store' });
+          if (!res.ok) {
+            throw new Error(`HTTP ${res.status} while fetching ${candidateUrl}`);
+          }
 
-        catalogConfig = data;
-        catalogItems = data.items;
-        badgeEl.textContent = `JSON (${catalogItems.length})`;
-        document.getElementById('jsonEditorTextarea').value = JSON.stringify(catalogConfig, null, 2);
-        setStatus(`Loaded <strong>${catalogItems.length} modules</strong> from <code>${escapeHtml(targetUrl)}</code>.`, false);
-        showHubContent();
-      } catch (err) {
-        hideHubContent();
-        badgeEl.textContent = 'NO JSON';
-        document.getElementById('jsonEditorTextarea').value = JSON.stringify(BLANK_SCHEMA_TEMPLATE, null, 2);
-        setStatus(`Catalog offline: ${escapeHtml(err.message)}`, true);
-        renderMissingJsonState(targetUrl, err.message, isAboutBlank);
+          const rawText = await res.text();
+          const cleanedText = rawText.replace(/^\uFEFF/, '');
+          const data = JSON.parse(cleanedText);
+          const normalized = normalizeCatalogPayload(data);
+          if (!normalized) {
+            throw new Error('games.json was found, but no valid entries with "url" were found.');
+          }
+
+          catalogConfig = normalized;
+          catalogItems = normalized.items;
+          try {
+            localStorage.setItem(STORAGE_JSON_CACHE_KEY, JSON.stringify(normalized));
+          } catch (_) {}
+          badgeEl.textContent = `JSON (${catalogItems.length})`;
+          document.getElementById('jsonEditorTextarea').value = JSON.stringify(catalogConfig, null, 2);
+          setStatus(`Loaded <strong>${catalogItems.length} modules</strong> from <code>${escapeHtml(candidateUrl)}</code>.`, false);
+          showHubContent();
+          return;
+        } catch (err) {
+          lastError = err;
+        }
       }
+
+      try {
+        const cachedRaw = localStorage.getItem(STORAGE_JSON_CACHE_KEY);
+        if (cachedRaw) {
+          const cachedNormalized = normalizeCatalogPayload(JSON.parse(cachedRaw));
+          if (cachedNormalized) {
+            catalogConfig = cachedNormalized;
+            catalogItems = cachedNormalized.items;
+            badgeEl.textContent = `CACHED (${catalogItems.length})`;
+            document.getElementById('jsonEditorTextarea').value = JSON.stringify(catalogConfig, null, 2);
+            setStatus(`Offline/fetch error: showing last cached catalog (${catalogItems.length} modules).`, true);
+            showHubContent();
+            return;
+          }
+        }
+      } catch (_) {}
+
+      const reason = lastError ? lastError.message : 'Unable to load games.json';
+      hideHubContent();
+      badgeEl.textContent = 'NO JSON';
+      document.getElementById('jsonEditorTextarea').value = JSON.stringify(BLANK_SCHEMA_TEMPLATE, null, 2);
+      setStatus(`Catalog offline: ${escapeHtml(reason)}`, true);
+      renderMissingJsonState(targetUrl, reason, isAboutBlank);
     }
 
     function renderMissingJsonState(attemptedUrl, reason, isAboutBlank) {
