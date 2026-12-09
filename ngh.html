@@ -799,8 +799,15 @@
 
     function getJsonFetchCandidates() {
       const savedOverride = (localStorage.getItem(STORAGE_JSON_URL_KEY) || '').trim();
-      if (savedOverride) return [savedOverride];
-      return DEFAULT_JSON_CANDIDATES;
+      const isAboutBlank = window.location.protocol === 'about:' || window.location.href === 'about:blank';
+      const rawCandidates = savedOverride ? [savedOverride] : DEFAULT_JSON_CANDIDATES;
+
+      if (isAboutBlank) {
+        const absoluteOnly = rawCandidates.filter((u) => /^https?:\/\//i.test(u));
+        return absoluteOnly.length > 0 ? absoluteOnly : DEFAULT_JSON_CANDIDATES.filter((u) => /^https?:\/\//i.test(u));
+      }
+
+      return rawCandidates;
     }
 
     function syncTemplateLinks() {
