@@ -922,7 +922,6 @@
       const reason = lastError ? lastError.message : 'Unable to load games.json';
       hideHubContent();
       badgeEl.textContent = 'NO JSON';
-      document.getElementById('jsonEditorTextarea').value = JSON.stringify(BLANK_SCHEMA_TEMPLATE, null, 2);
       setStatus(`Catalog offline: ${escapeHtml(reason)}`, true);
       renderMissingJsonState(targetUrl, reason, isAboutBlank);
     }
