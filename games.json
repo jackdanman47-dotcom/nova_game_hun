@@ -1,0 +1,83 @@
+{
+  "hubName": "Nova Game Hub",
+  "defaultCloak": {
+    "title": "Home - Google Drive",
+    "icon": "https://ssl.gstatic.com/images/branding/product/1x/drive_2020q4_32dp.png"
+  },
+  "items": [
+    {
+      "id": "sth-raw-hub",
+      "title": "STH Cosmic App",
+      "category": "apps",
+      "badge": "Raw HTML Cloak",
+      "featured": true,
+      "mode": "raw_fetch",
+      "icon": "fa-meteor",
+      "accent": "from-purple-600 to-fuchsia-600",
+      "url": "https://raw.githubusercontent.com/Cra-Z-Gaming/VUS/refs/heads/main/Apps/STH.html",
+      "cloakTitle": "Home - Google Drive",
+      "cloakIcon": "https://ssl.gstatic.com/images/branding/product/1x/drive_2020q4_32dp.png",
+      "description": "Fetches raw HTML directly from GitHub and writes it cleanly into a cloaked about:blank window."
+    },
+    {
+      "id": "offline-html-pack",
+      "title": "2048 Raw HTML",
+      "category": "games",
+      "badge": "Raw HTML Game",
+      "featured": false,
+      "mode": "raw_fetch",
+      "icon": "fa-cubes-stacked",
+      "accent": "from-violet-600 to-pink-600",
+      "url": "https://raw.githubusercontent.com/CoolDude2349/Offline-HTML-Games-Pack/main/2048.html",
+      "description": "Single-file HTML puzzle game fetched raw and injected directly via document.write()."
+    },
+    {
+      "id": "hextris-raw",
+      "title": "Hextris Arcade",
+      "category": "games",
+      "badge": "Iframe Cloak",
+      "featured": false,
+      "mode": "iframe",
+      "icon": "fa-hexagon-nodes",
+      "accent": "from-fuchsia-600 to-purple-700",
+      "url": "https://hextris.io/",
+      "description": "Fast-paced hexagonal color-matching arcade game wrapped inside a borderless about:blank frame."
+    },
+    {
+      "id": "desmos-calc",
+      "title": "Desmos Graphing Suite",
+      "category": "apps",
+      "badge": "Web App",
+      "featured": false,
+      "mode": "iframe",
+      "icon": "fa-chart-line",
+      "accent": "from-indigo-600 to-purple-600",
+      "url": "https://www.desmos.com/calculator",
+      "description": "Interactive graphing calculator and math visualization workspace."
+    },
+    {
+      "id": "excalidraw-board",
+      "title": "Excalidraw Canvas",
+      "category": "apps",
+      "badge": "Creative App",
+      "featured": false,
+      "mode": "iframe",
+      "icon": "fa-pen-nib",
+      "accent": "from-purple-500 to-pink-500",
+      "url": "https://excalidraw.com/",
+      "description": "Virtual hand-drawn style whiteboard for diagrams and quick sketches."
+    },
+    {
+      "id": "photopea-studio",
+      "title": "Photopea Studio",
+      "category": "tools",
+      "badge": "Media Tool",
+      "featured": false,
+      "mode": "iframe",
+      "icon": "fa-wand-magic-sparkles",
+      "accent": "from-fuchsia-500 to-rose-600",
+      "url": "https://www.photopea.com/",
+      "description": "Full-featured browser raster and vector image editor."
+    }
+  ]
+}
