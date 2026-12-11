@@ -28,6 +28,18 @@
       "accent": "from-fuchsia-500 to-rose-600",
       "url": "https://raw.githubusercontent.com/Cra-Z-Gaming/VUS/refs/heads/main/Apps/STH.html",
       "description": "Full-featured browser raster and vector image editor."
+    },
+    {
+      "id": "ugs",
+      "title": "UGS",
+      "category": "games",
+      "badge": "Game",
+      "featured": true,
+      "mode": "iframe",
+      "icon": "fa-wand-magic-sparkles",
+      "accent": "from-fuchsia-500 to-rose-600",
+      "url": "https://raw.githubusercontent.com/Cra-Z-Gaming/VUSL/refs/heads/main/Other/UltimateGameStash",
+      "description": "Full-featured browser raster and vector image editor."
     }
   ]
 }
